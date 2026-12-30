@@ -1,0 +1,14 @@
+build/
+*.sqlite*
+*.jks
+*.keystore
+*.idsig
+*.apk
+.DS_Store
+runs/
+SHA256SUMS
+node_modules/
+.env*
+*.pem
+*.log
+*.mp4

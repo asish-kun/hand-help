@@ -1,0 +1,14 @@
+{
+  "name":"hand-help",
+  "private":true,
+  "engines":{"node":">=22.23.2"},
+  "workspaces":["apps/*","packages/*"],
+  "scripts":{
+    "start":"node apps/api/server.mjs",
+    "test":"node --test tests/*.test.mjs android/*.test.mjs",
+    "build":"bash build.sh",
+    "build:customer":"bash build.sh customer",
+    "build:runner":"bash build.sh runner",
+    "record":"node android/run.mjs"
+  }
+}

@@ -1,0 +1,850 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Hand Help local pickup API",
+    "version": "1.1.0",
+    "description": "Local session per view. Use the cookie for the matching actor slot."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:4173"
+    }
+  ],
+  "paths": {
+    "/v1/{actor}/state": {
+      "parameters": [
+        {
+          "name": "actor",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "runner",
+              "runner2"
+            ]
+          }
+        }
+      ],
+      "get": {
+        "operationId": "state",
+        "responses": {
+          "200": {
+            "description": "One snapshot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/State"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in again"
+          }
+        },
+        "security": [
+          {
+            "customer": []
+          },
+          {
+            "runner": []
+          },
+          {
+            "runner2": []
+          }
+        ]
+      }
+    },
+    "/v1/{actor}/events": {
+      "parameters": [
+        {
+          "name": "actor",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "runner",
+              "runner2"
+            ]
+          }
+        }
+      ],
+      "get": {
+        "operationId": "events",
+        "responses": {
+          "200": {
+            "description": "Immediate snapshot and later state changes, each as a JSON data event",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in again"
+          }
+        },
+        "security": [
+          {
+            "customer": []
+          },
+          {
+            "runner": []
+          },
+          {
+            "runner2": []
+          }
+        ]
+      }
+    },
+    "/v1/{actor}/commands": {
+      "parameters": [
+        {
+          "name": "actor",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "runner",
+              "runner2"
+            ]
+          }
+        }
+      ],
+      "post": {
+        "operationId": "commands",
+        "responses": {
+          "200": {
+            "description": "One snapshot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "$ref": "#/components/schemas/State"
+                    }
+                  },
+                  "required": [
+                    "state"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "$ref": "#/components/schemas/State"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Local origin required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "$ref": "#/components/schemas/State"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale or illegal action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "$ref": "#/components/schemas/State"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "$ref": "#/components/schemas/State"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid fields or code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "$ref": "#/components/schemas/State"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Wait before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "$ref": "#/components/schemas/State"
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sign in again"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "http://127.0.0.1:4173"
+            }
+          }
+        ],
+        "security": [
+          {
+            "customer": []
+          },
+          {
+            "runner": []
+          },
+          {
+            "runner2": []
+          }
+        ]
+      }
+    },
+    "/auth/{actor}/status": {
+      "parameters": [
+        {
+          "name": "actor",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "runner",
+              "runner2"
+            ]
+          }
+        }
+      ],
+      "post": {
+        "summary": "Read signedIn and demo flags",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Read signedIn and demo flags"
+          },
+          "default": {
+            "description": "Authentication error"
+          }
+        }
+      }
+    },
+    "/auth/{actor}/begin": {
+      "parameters": [
+        {
+          "name": "actor",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "runner",
+              "runner2"
+            ]
+          }
+        }
+      ],
+      "post": {
+        "summary": "Begin signup or login. Runner requires mobile.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "google",
+                      "apple",
+                      "mobile"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "signup": {
+                    "type": "boolean"
+                  },
+                  "phone": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Begin signup or login. Runner requires mobile."
+          },
+          "default": {
+            "description": "Authentication error"
+          }
+        }
+      }
+    },
+    "/auth/{actor}/finish": {
+      "parameters": [
+        {
+          "name": "actor",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "runner",
+              "runner2"
+            ]
+          }
+        }
+      ],
+      "post": {
+        "summary": "Verify mobile code or complete browser sign-in",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verify mobile code or complete browser sign-in"
+          },
+          "default": {
+            "description": "Authentication error"
+          }
+        }
+      }
+    },
+    "/auth/{actor}/demo": {
+      "parameters": [
+        {
+          "name": "actor",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "runner",
+              "runner2"
+            ]
+          }
+        }
+      ],
+      "post": {
+        "summary": "Select the local test profile in demo mode",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Select the local test profile in demo mode"
+          },
+          "default": {
+            "description": "Authentication error"
+          }
+        }
+      }
+    },
+    "/auth/{actor}/logout": {
+      "parameters": [
+        {
+          "name": "actor",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "customer",
+              "runner",
+              "runner2"
+            ]
+          }
+        }
+      ],
+      "post": {
+        "summary": "End the session after going offline",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "End the session after going offline"
+          },
+          "default": {
+            "description": "Authentication error"
+          }
+        }
+      }
+    },
+    "/auth/callback/{state}": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "state",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Browser verification result"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Parcel": {
+        "type": "object",
+        "properties": {
+          "pickup": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "pnote": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "drop": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "dnote": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "item": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "required": [
+          "pickup",
+          "pnote",
+          "drop",
+          "dnote",
+          "item",
+          "note"
+        ]
+      },
+      "Task": {
+        "type": "object",
+        "properties": {
+          "pickup": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "pnote": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "drop": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "dnote": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "item": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "id": {
+            "type": "integer"
+          },
+          "runner": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "vehicle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Searching",
+              "Assigned",
+              "At pickup",
+              "Collected",
+              "At drop",
+              "Delivered"
+            ]
+          },
+          "offer": {
+            "type": "integer"
+          },
+          "remaining": {
+            "type": "integer",
+            "description": "Milliseconds to expiry"
+          },
+          "reviewed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pickup",
+          "pnote",
+          "drop",
+          "dnote",
+          "item",
+          "note",
+          "id",
+          "status"
+        ]
+      },
+      "State": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "customer",
+                  "runner"
+                ]
+              }
+            },
+            "required": []
+          },
+          "version": {
+            "type": "integer"
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "task": {
+            "$ref": "#/components/schemas/Task"
+          },
+          "last": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "id": {
+                "type": "integer"
+              }
+            }
+          },
+          "vehicle": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "user",
+          "version"
+        ]
+      },
+      "Command": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "integer"
+          },
+          "requestId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{8,80}$"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "cancel",
+              "online",
+              "offline",
+              "skip",
+              "accept",
+              "arrive",
+              "collect",
+              "reach",
+              "deliver",
+              "dismiss",
+              "review",
+              "release"
+            ]
+          },
+          "input": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "requestId",
+          "action"
+        ],
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "create"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "input"
+              ],
+              "properties": {
+                "input": {
+                  "$ref": "#/components/schemas/Parcel"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "action": {
+                  "const": "deliver"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "input"
+              ],
+              "properties": {
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}$"
+                    }
+                  },
+                  "required": [
+                    "code"
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "securitySchemes": {
+      "customer": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "hh_customer"
+      },
+      "runner": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "hh_runner"
+      },
+      "runner2": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "hh_runner2"
+      }
+    }
+  }
+}

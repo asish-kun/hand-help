@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hand Help · Pickup & Drop</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px "Helvetica Neue",Arial,sans-serif;color:#211f2c}
+main{position:relative;margin:auto;width:min(100%,46.2vh,520px)}canvas{width:100%;display:block}
+section button{position:absolute;background:transparent;padding:0}section button:hover{background:#5325b510}button:focus-visible{outline:3px solid #ff8053;outline-offset:-3px}
+button{background:#553acc;color:white;border:none;border-radius:13px;font:inherit;font-weight:600;cursor:pointer;padding:12px 18px}
+#desk{background:#efedf5;min-height:100vh;display:flex;justify-content:center;gap:5vw;padding:1vh 0 3vh;flex-wrap:wrap}
+article{text-align:center}h2{font-size:16px;margin:1vh auto 2vh}
+iframe{border:5px solid #211f2c;border-radius:32px;width:min(43vw,41vh,450px);aspect-ratio:400/854;background:white}
+dialog{max-width:92%;width:360px;border:0;border-radius:22px;padding:22px;color:inherit}dialog::backdrop{background:#211f2c88}
+label{display:block;margin:16px 0}input{display:block;width:100%;font:inherit;padding:12px;border:1px solid #bdbbc9;border-radius:12px;margin-top:6px}h3{margin-top:0}p{line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
+#close{background:#efebff;color:#553acc}#message{position:fixed;top:0;left:0;width:100%;background:#8b3023;color:white;text-align:center;padding:12px}#message:empty{display:none}
+@media(max-width:650px){iframe{width:min(94vw,41vh)}}
+</style>
+<body><main><canvas width="780" height="1688"></canvas><section></section></main>
+<div id="message" role="alert"></div>
+<dialog><form><h3></h3><p></p><div id="fields"></div><button id="save">Save</button> <button id="close" type="button">Close</button></form></dialog>
+<script type="module" src="/app.mjs"></script></body></html>

@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hand Help · Live Android displays</title>
+<style>
+body{background:#efedf5;color:#211f2c;text-align:center;margin:0;font:16px system-ui}main{display:flex;justify-content:center;gap:5vw}h1{font-size:18px;margin:1.3vh}h2{font-size:15px;margin:1vh}img{background:#fff;width:min(40vw,37vh);aspect-ratio:720/1600;border:4px solid #211f2c;border-radius:24px;display:block}small{display:block;margin-top:5px;color:#553acc}
+</style>
+<h1>Hand Help · Live Android displays</h1>
+<main><article><h2>Customer</h2><img alt="Customer Android screen" id="customer"><small>Connecting</small></article>
+<article><h2>Runner</h2><img alt="Runner Android screen" id="runner"><small>Connecting</small></article></main>
+<script>
+for(const screen of document.querySelectorAll('img')){
+ const status=screen.nextElementSibling
+ async function update(){
+  if(!document.hidden)try{
+   const response=await fetch('/live/'+screen.id,{cache:'no-store',headers:{'X-Hand-Help':'display'}})
+   if(!response.ok)throw Error()
+   const previous=screen.src
+   screen.src=URL.createObjectURL(await response.blob())
+   if(previous)URL.revokeObjectURL(previous)
+   status.textContent='Live · '+new Date().toLocaleTimeString()
+  }catch{status.textContent='Disconnected · last frame paused'}
+  setTimeout(update,450)
+ }
+ update()
+}
+</script></html>
