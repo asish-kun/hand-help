@@ -102,3 +102,20 @@ test('HTTP, session isolation and both role screens from signup to delivery',asy
  see(await c.get(),'Send another parcel')
  see(await r.get(),'Back to home')
 })
+
+test('handover focus follows the next empty digit and clears on completion',t=>{
+ globalThis.Path2D=class{}
+ t.after(()=>{delete globalThis.Path2D})
+ const state={user:{role:'runner',name:'Kiran'},task:{id:1002,status:'At drop'}}
+ for(const digits of ['','2','20','206','2064']){
+  const borders=[]
+  let digit=-1
+  const ctx=new Proxy(pen,{get(target,key){
+   if(key==='roundRect')return (x,y,w,h)=>{digit=y===216&&w===78?(x-22)/89:-1}
+   if(key==='fill')return ()=>{if(digit>=0&&target.fillStyle==='#553acc')borders.push(digit)}
+   return target[key]
+  }})
+  screen(ctx,state,sample,digits)
+  assert.deepEqual(borders,digits.length<4?[digits.length]:[])
+ }
+})

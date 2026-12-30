@@ -1,4 +1,4 @@
-export function runner({state,task,n,name,box,t,tap,icon,addr,line,item,button,link,map,badge,sheet,heading,D,M,P,B,W,L,F,online,data,avatar,marker}){
+export function runner({state,digits,task,n,name,box,t,tap,icon,addr,line,item,button,link,map,badge,sheet,heading,D,M,P,B,W,L,F,online,data,avatar,marker}){
  if(n===6){
  avatar(195,164,1.65);t('Delivery complete',195,259,29,D,1,'middle')
  t('Handover code verified.',195,292,16,M,0,'middle')
@@ -6,7 +6,7 @@ export function runner({state,task,n,name,box,t,tap,icon,addr,line,item,button,l
  }
  if(n===5){
  t('Confirm delivery',22,111,29,D,1);t('Hand over the parcel, then ask for the',22,146,16,M);t('four-digit code on their screen.',22,170,16,M)
- ;[0,1,2,3].forEach(j=>{box(22+j*89,216,78,81,17,j===0?P:B);box(24+j*89,218,74,77,15,W);t('–',61+j*89,268,32,M,1,'middle','digit'+j)})
+ ;[0,1,2,3].forEach(j=>{box(22+j*89,216,78,81,17,j===digits.length?P:B);box(24+j*89,218,74,77,15,W);t('–',61+j*89,268,32,M,1,'middle','digit'+j)})
  t('Request #1001   ·   Handover',195,336,15,M,0,'middle')
  button('Confirm delivery','verify',386)
  ;['1','2','3','4','5','6','7','8','9','','0','del'].forEach((v,j)=>{const x=18+j%3*120,y=487+Math.floor(j/3)*81

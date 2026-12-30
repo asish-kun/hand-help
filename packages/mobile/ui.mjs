@@ -147,7 +147,7 @@ function confirm(){
  link('Keep pickup','keep',20,680,350)
  button(release?'Confirm release':'Confirm cancellation',release?'doRelease':'doCancel',754,'#ae3927')
 }
- const view={state,task,n,name,box,t,tap,icon,addr,line,item,button,link,map,badge,sheet,heading,D,M,P,B,W,L,F,dot,who,online,data,avatar,marker,brand,group,scooter}
+ const view={state,digits,task,n,name,box,t,tap,icon,addr,line,item,button,link,map,badge,sheet,heading,D,M,P,B,W,L,F,dot,who,online,data,avatar,marker,brand,group,scooter}
  box(0,0,390,844,0,W)
  if(page==='login'||page==='signup'){sign();return hit}
  if(page==='home'){home(view);return hit}
