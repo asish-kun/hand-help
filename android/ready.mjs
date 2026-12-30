@@ -24,3 +24,15 @@ export async function ready(d,{on,shell,waitFor,sleep,log}){
  try{await shell(d,'wm','dismiss-keyguard')}
  catch{log(d.role,'dismiss-keyguard unavailable, using wake and unlock');await shell(d,'input','keyevent','KEYCODE_WAKEUP');await shell(d,'input','keyevent','82')}
 }
+
+// The emulator may exit by signal before ADB ever sees the device.
+export function stopped(proc){
+ return proc?.exitCode!=null||!!proc?.signalCode
+}
+export function launchFailure(device,output){
+ const reason=device.proc.signalCode||'exit '+device.proc.exitCode
+ const details=/Incompatible processor[\s\S]*?\bneon\b/i.test(output)
+  ? 'Qt could not detect ARM NEON before Android boot. If CPU checks are restricted, launch Run-Android.command from Finder on the Mac.'
+  : 'See '+device.role+'.log for emulator details.'
+ return device.name+' stopped ('+reason+'). '+details
+}

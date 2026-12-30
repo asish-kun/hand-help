@@ -25,3 +25,16 @@ test('do not interact with a different AVD',async()=>{
  await assert.rejects(ready({name:'HH_customer'},f),/Unexpected AVD/)
  assert(!f.calls.some(([cmd])=>cmd==='wm'))
 })
+
+import {launchFailure,stopped} from './ready.mjs'
+test('signal exit is terminal even without an exit code and identifies Qt startup failure',()=>{
+ const proc={exitCode:null,signalCode:'SIGABRT'}
+ assert(stopped(proc))
+ assert(stopped({exitCode:0}))
+ assert(!stopped({exitCode:null,signalCode:null}))
+ assert(!stopped(null))
+ const device={proc,role:'customer',name:'HH_customer'}
+ const message=launchFailure(device,'Incompatible processor. This Qt build requires the following features:\n  neon')
+ assert.match(message,/SIGABRT.*NEON.*Run-Android.command/)
+ assert.match(launchFailure(device,'other failure'),/customer.log/)
+})

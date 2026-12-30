@@ -1,6 +1,6 @@
 import {authentication} from '../apps/api/auth.mjs'
 import {combine} from './combine.mjs'
-import {ready} from './ready.mjs'
+import {ready,stopped,launchFailure} from './ready.mjs'
 // Local integration run. The test observer reads rendered button positions.
 // Only Android input events drive the UI. No API writes from the harness.
 import { createServer } from 'node:http'
@@ -117,7 +117,9 @@ const server=createServer(async(req,res)=>{
 async function waitFor(label,check,limit=20000){
  const end=Date.now()+limit
  while(Date.now()<end){
-  for(const d of devices)if(d.proc?.exitCode!=null||d.proc?.signalCode)throw Error(d.name+' stopped. See '+d.role+'.log')
+  for(const d of devices)if(stopped(d.proc)){
+   throw Error(launchFailure(d,fs.readFileSync(join(root,d.role+'.log'),'utf8')))
+  }
   if(await check())return
   await sleep(250)
  }
@@ -159,7 +161,7 @@ async function record(d){
 }
 async function stop(d){
  if(!d.rec)return
- if(d.rec.exitCode==null)await shell(d,'pkill','-2','screenrecord').catch(()=>{})
+ if(!stopped(d.rec))await shell(d,'pkill','-2','screenrecord').catch(()=>{})
  await Promise.race([d.done,sleep(7000,undefined,{ref:false})])
  await on(d,'pull',d.path,join(out,d.role+'.mp4'))
 }
@@ -182,7 +184,10 @@ async function step(d,label,stage){
  await waitFor(label,()=>devices.every(x=>x.view.version>before&&x.view.stage===stage))
  const [customer,runner]=await Promise.all(devices.map(state))
  if([customer,runner].some(s=>(s.task?.status||'Ready')!==stage)||runner.task?.code||customer.task?.id!==runner.task?.id)throw Error('Role mismatch')
- log('PASS',label,'->',stage)
+ if(label==='Review request'&&(!customer.task?.reviewed||!runner.task?.reviewed))throw Error('Missing offer review')
+ if(label==='Confirm cancellation'&&customer.last?.kind!=='cancel')throw Error('Missing cancellation')
+ if(stage==='Delivered'&&customer.task?.code)throw Error('Handover code still present')
+ log('PASS',label,'->',stage,'request',customer.task?.id??customer.last?.id??'-')
  await sleep(3500)
 }
 // Calibrate against the dark test action in a real screenshot, including
@@ -211,6 +216,10 @@ async function calibrate(d){
 async function execute(){
  log('Output:',out)
  for(const file of [adb,emulator,ffmpeg])fs.accessSync(file,fs.constants.X_OK)
+ if(['customer.apk','runner.apk','SHA256SUMS'].some(file=>!fs.existsSync(file))){
+  log('Building missing Android test packages')
+  await run('/bin/bash',['build.sh'],120000)
+ }
  await run('/usr/bin/shasum',['-a','256','-c','SHA256SUMS'])
  server.listen(4173,'127.0.0.1')
  await once(server,'listening')
@@ -265,18 +274,20 @@ async function runFlow(){
  await sleep(2300)
  await Promise.all(devices.map(record))
  await sleep(2000)
- if(devices.some(d=>d.rec.exitCode!=null))throw Error('Android screenrecord exited early')
+ if(devices.some(d=>stopped(d.rec)))throw Error('Android screenrecord exited early')
  await signup(C,'Ravi','9000000001','Book pickup')
  await signup(R,'Kiran','9000000002','Go online')
  await show(C,'Book pickup','Request pickup')
  await step(R,'Go online','Ready')
  await step(C,'Request pickup','Searching')
  await step(R,'Review request','Searching')
+ const cancelledId=(await state(C)).task.id
  await show(C,'Cancel request','Confirm cancellation')
  await step(C,'Confirm cancellation','Ready')
  await show(C,'Book pickup','Request pickup')
  await step(C,'Request pickup','Searching')
  await step(R,'Review request','Searching')
+ if((await state(C)).task.id===cancelledId)throw Error('Rebooking reused the cancelled request')
  await step(R,'Accept pickup','Assigned')
  await step(R,'Reached pickup','At pickup')
  await step(R,'Parcel collected','Collected')
@@ -320,7 +331,7 @@ async function replayLoop(){
     for(let retry=0;;retry++){
      try{await setup(d);return}
      catch(e){
-      if(retry>=2||!d.owned||d.proc.exitCode!=null)throw e
+      if(retry>=2||!d.owned||stopped(d.proc))throw e
       log(d.role,'Retrying setup',e.message)
       await shell(d,'am','force-stop','local.handhelp.'+d.role).catch(()=>{})
       await sleep(2000)
@@ -335,7 +346,7 @@ async function replayLoop(){
    await evidence()
    process.exitCode=1
   }
-  if(!process.stdin.isTTY||devices.some(d=>d.proc.exitCode!=null))return
+  if(!process.stdin.isTTY||devices.some(d=>stopped(d.proc)))return
   log('PAUSED: both emulators and the backend will stay open. Press Enter to repeat or type q to close.')
   const rl=createInterface({input:process.stdin,output:process.stdout})
   let reply
@@ -356,11 +367,11 @@ async function cleanup(){
  cleaning=true
  for(const d of devices){
   if(d.owned)await on(d,'emu','kill').catch(()=>{})
-  if(d.proc&&d.proc.exitCode===null)d.proc.kill('SIGTERM')
+  if(d.proc&&!stopped(d.proc))d.proc.kill('SIGTERM')
  }
  server.close();server.closeAllConnections()
  service.close()
- if(devices.every(d=>!d.proc||d.proc.exitCode!=null||d.proc.signalCode))fs.rmSync(avdHome,{recursive:true,force:true})
+ if(devices.every(d=>!d.proc||stopped(d.proc)))fs.rmSync(avdHome,{recursive:true,force:true})
 }
 process.on('SIGINT',async()=>{await cleanup();process.exit(130)})
 try{await execute()}catch(e){
